@@ -1,0 +1,435 @@
+[
+  {
+    "codigo": "P-001",
+    "operario": {
+      "dni": "45892311",
+      "nombre": "Marcos Huaman Rios"
+    },
+    "tipo": "CONFINADO",
+    "ubicacion": "Tanque de relaves 2",
+    "peligro": "Atmosfera deficiente de oxigeno",
+    "controles": [
+      "Ventilacion forzada",
+      "Detector de gases personal",
+      "Vigia exterior permanente"
+    ],
+    "horas_estimadas": 6.0,
+    "riesgo_inicial": {
+      "probabilidad": 5,
+      "severidad": 5
+    },
+    "riesgo_residual": {
+      "probabilidad": 5,
+      "severidad": 4
+    },
+    "fecha_registro": "2026-11-08T09:00:00",
+    "estado": "BLOQUEADO",
+    "reevaluaciones": 2,
+    "inspecciones": 0,
+    "horas_supervision": 0.0,
+    "supervisor": null,
+    "fecha_validacion": null,
+    "observaciones": [],
+    "correcciones": [],
+    "checklist": null,
+    "historial": [
+      {
+        "fecha": "2026-11-08T09:00:00",
+        "evento": "Registrado (inicial INTOLERABLE, residual INTOLERABLE) -> REQUIERE_CONTROLES"
+      },
+      {
+        "fecha": "2026-11-08T09:00:00",
+        "evento": "Reevaluación 1: sigue Intolerable (20 pts)"
+      },
+      {
+        "fecha": "2026-11-08T09:00:00",
+        "evento": "Bloqueado: sigue Intolerable tras 2 reevaluaciones -> BLOQUEADO"
+      }
+    ]
+  },
+  {
+    "codigo": "P-002",
+    "operario": {
+      "dni": "45892310",
+      "nombre": "Luis Alberto Quispe"
+    },
+    "tipo": "CALIENTE",
+    "ubicacion": "Taller de soldadura",
+    "peligro": "Chispas cerca de solventes",
+    "controles": [
+      "Manta ignifuga",
+      "Extintor PQS"
+    ],
+    "horas_estimadas": 4.0,
+    "riesgo_inicial": {
+      "probabilidad": 4,
+      "severidad": 4
+    },
+    "riesgo_residual": {
+      "probabilidad": 3,
+      "severidad": 4
+    },
+    "fecha_registro": "2026-11-10T09:00:00",
+    "estado": "VALIDADO",
+    "reevaluaciones": 0,
+    "inspecciones": 1,
+    "horas_supervision": 4.0,
+    "supervisor": {
+      "codigo": "SST-014",
+      "nombre": "Carlos Rojas Vega"
+    },
+    "fecha_validacion": "2026-11-10T09:00:00",
+    "observaciones": [],
+    "correcciones": [],
+    "checklist": {
+      "DOC-01": true,
+      "DOC-02": true,
+      "IPE-01": true,
+      "IPE-02": true,
+      "FIS-01": true,
+      "EME-01": true,
+      "EME-02": true,
+      "CAL-01": true,
+      "CAL-02": true
+    },
+    "historial": [
+      {
+        "fecha": "2026-11-10T09:00:00",
+        "evento": "Registrado (inicial IMPORTANTE, residual IMPORTANTE) -> PENDIENTE"
+      },
+      {
+        "fecha": "2026-11-10T09:00:00",
+        "evento": "Validado por SST-014 -> VALIDADO"
+      }
+    ]
+  },
+  {
+    "codigo": "P-003",
+    "operario": {
+      "dni": "46120987",
+      "nombre": "Ana Torres Campos"
+    },
+    "tipo": "ALTURA",
+    "ubicacion": "Planta Concentradora - Torre 1",
+    "peligro": "Caida desde 3 m en mantenimiento",
+    "controles": [
+      "Arnes y linea de vida"
+    ],
+    "horas_estimadas": 3.0,
+    "riesgo_inicial": {
+      "probabilidad": 3,
+      "severidad": 3
+    },
+    "riesgo_residual": {
+      "probabilidad": 2,
+      "severidad": 3
+    },
+    "fecha_registro": "2026-11-12T09:00:00",
+    "estado": "VALIDADO",
+    "reevaluaciones": 0,
+    "inspecciones": 2,
+    "horas_supervision": 3.5,
+    "supervisor": {
+      "codigo": "SST-014",
+      "nombre": "Carlos Rojas Vega"
+    },
+    "fecha_validacion": "2026-12-06T23:38:31",
+    "observaciones": [],
+    "correcciones": [
+      "Se reemplazo el arnes por uno nuevo"
+    ],
+    "checklist": {
+      "DOC-01": true,
+      "DOC-02": true,
+      "IPE-01": true,
+      "IPE-02": true,
+      "FIS-01": true,
+      "EME-01": true,
+      "EME-02": true,
+      "ALT-01": true,
+      "ALT-02": true
+    },
+    "historial": [
+      {
+        "fecha": "2026-11-12T09:00:00",
+        "evento": "Registrado (inicial IMPORTANTE, residual MODERADO) -> PENDIENTE"
+      },
+      {
+        "fecha": "2026-12-06T23:37:26",
+        "evento": "Observado por checklist (SST-014) -> OBSERVADO"
+      },
+      {
+        "fecha": "2026-12-06T23:37:49",
+        "evento": "Observaciones subsanadas; vuelve a inspección -> PENDIENTE"
+      },
+      {
+        "fecha": "2026-12-06T23:38:31",
+        "evento": "Validado por SST-014 -> VALIDADO"
+      }
+    ]
+  },
+  {
+    "codigo": "P-004",
+    "operario": {
+      "dni": "45892310",
+      "nombre": "Luis Alberto Quispe"
+    },
+    "tipo": "ALTURA",
+    "ubicacion": "Planta Concentradora - Torre 3",
+    "peligro": "Trabajo en altura a 4.5 m sin barandas",
+    "controles": [
+      "Arnes cuerpo entero",
+      "Linea de vida"
+    ],
+    "horas_estimadas": 6.0,
+    "riesgo_inicial": {
+      "probabilidad": 4,
+      "severidad": 4
+    },
+    "riesgo_residual": {
+      "probabilidad": 3,
+      "severidad": 3
+    },
+    "fecha_registro": "2026-11-13T09:00:00",
+    "estado": "OBSERVADO",
+    "reevaluaciones": 0,
+    "inspecciones": 1,
+    "horas_supervision": 1.0,
+    "supervisor": {
+      "codigo": "SST-014",
+      "nombre": "Carlos Rojas Vega"
+    },
+    "fecha_validacion": null,
+    "observaciones": [
+      "ALT-01: Arnés de cuerpo entero y línea de vida inspeccionados"
+    ],
+    "correcciones": [],
+    "checklist": {
+      "DOC-01": true,
+      "DOC-02": true,
+      "IPE-01": true,
+      "IPE-02": true,
+      "FIS-01": true,
+      "EME-01": true,
+      "EME-02": true,
+      "ALT-01": false,
+      "ALT-02": true
+    },
+    "historial": [
+      {
+        "fecha": "2026-11-13T09:00:00",
+        "evento": "Registrado (inicial IMPORTANTE, residual IMPORTANTE) -> PENDIENTE"
+      },
+      {
+        "fecha": "2026-11-13T09:00:00",
+        "evento": "Observado por checklist (SST-014) -> OBSERVADO"
+      }
+    ]
+  },
+  {
+    "codigo": "P-015",
+    "operario": {
+      "dni": "47110233",
+      "nombre": "Pedro Salas Mena"
+    },
+    "tipo": "CONFINADO",
+    "ubicacion": "Cisterna de agua industrial",
+    "peligro": "Espacio con poca ventilacion",
+    "controles": [
+      "Ventilacion forzada",
+      "Vigia exterior"
+    ],
+    "horas_estimadas": 2.0,
+    "riesgo_inicial": {
+      "probabilidad": 4,
+      "severidad": 4
+    },
+    "riesgo_residual": {
+      "probabilidad": 3,
+      "severidad": 3
+    },
+    "fecha_registro": "2026-11-12T14:00:00",
+    "estado": "VALIDADO",
+    "reevaluaciones": 0,
+    "inspecciones": 1,
+    "horas_supervision": 2.0,
+    "supervisor": {
+      "codigo": "SST-014",
+      "nombre": "Carlos Rojas Vega"
+    },
+    "fecha_validacion": "2026-11-12T14:00:00",
+    "observaciones": [],
+    "correcciones": [],
+    "checklist": {
+      "DOC-01": true,
+      "DOC-02": true,
+      "IPE-01": true,
+      "IPE-02": true,
+      "FIS-01": true,
+      "EME-01": true,
+      "EME-02": true,
+      "CON-01": true,
+      "CON-02": true,
+      "CON-03": true
+    },
+    "historial": [
+      {
+        "fecha": "2026-11-12T14:00:00",
+        "evento": "Registrado (inicial IMPORTANTE, residual IMPORTANTE) -> PENDIENTE"
+      },
+      {
+        "fecha": "2026-11-12T14:00:00",
+        "evento": "Validado por SST-014 -> VALIDADO"
+      }
+    ]
+  },
+  {
+    "codigo": "P-021",
+    "operario": {
+      "dni": "46120987",
+      "nombre": "Ana Torres Campos"
+    },
+    "tipo": "ALTURA",
+    "ubicacion": "Techo de almacen central",
+    "peligro": "Caida por superficie resbalosa",
+    "controles": [
+      "Arnes",
+      "Linea de vida"
+    ],
+    "horas_estimadas": 5.0,
+    "riesgo_inicial": {
+      "probabilidad": 4,
+      "severidad": 3
+    },
+    "riesgo_residual": {
+      "probabilidad": 2,
+      "severidad": 3
+    },
+    "fecha_registro": "2026-11-13T15:00:00",
+    "estado": "VALIDADO",
+    "reevaluaciones": 0,
+    "inspecciones": 2,
+    "horas_supervision": 5.0,
+    "supervisor": {
+      "codigo": "SST-014",
+      "nombre": "Carlos Rojas Vega"
+    },
+    "fecha_validacion": "2026-11-14T08:00:00",
+    "observaciones": [],
+    "correcciones": [
+      "Se coloco cinta antideslizante"
+    ],
+    "checklist": {
+      "DOC-01": true,
+      "DOC-02": true,
+      "IPE-01": true,
+      "IPE-02": true,
+      "FIS-01": true,
+      "EME-01": true,
+      "EME-02": true,
+      "ALT-01": true,
+      "ALT-02": true
+    },
+    "historial": [
+      {
+        "fecha": "2026-11-13T15:00:00",
+        "evento": "Registrado (inicial IMPORTANTE, residual MODERADO) -> PENDIENTE"
+      },
+      {
+        "fecha": "2026-11-13T15:00:00",
+        "evento": "Observado por decisión del supervisor SST-014 -> OBSERVADO"
+      },
+      {
+        "fecha": "2026-11-14T08:00:00",
+        "evento": "Observaciones subsanadas; vuelve a inspección -> PENDIENTE"
+      },
+      {
+        "fecha": "2026-11-14T08:00:00",
+        "evento": "Validado por SST-014 -> VALIDADO"
+      }
+    ]
+  },
+  {
+    "codigo": "P-022",
+    "operario": {
+      "dni": "45892310",
+      "nombre": "Luis Juarez Quispe"
+    },
+    "tipo": "CALIENTE",
+    "ubicacion": "Taller de Soldadura - Nave 2",
+    "peligro": "Soldadura cerca de material inflamable",
+    "controles": [
+      "Extintor y vigia de fuego",
+      "Manta ignifuga"
+    ],
+    "horas_estimadas": 4.0,
+    "riesgo_inicial": {
+      "probabilidad": 4,
+      "severidad": 4
+    },
+    "riesgo_residual": {
+      "probabilidad": 3,
+      "severidad": 3
+    },
+    "fecha_registro": "2026-12-06T23:34:25",
+    "estado": "PENDIENTE",
+    "reevaluaciones": 0,
+    "inspecciones": 0,
+    "horas_supervision": 0.0,
+    "supervisor": null,
+    "fecha_validacion": null,
+    "observaciones": [],
+    "correcciones": [],
+    "checklist": null,
+    "historial": [
+      {
+        "fecha": "2026-12-06T23:34:25",
+        "evento": "Registrado (inicial IMPORTANTE, residual IMPORTANTE) -> PENDIENTE"
+      }
+    ]
+  },
+  {
+    "codigo": "P-023",
+    "operario": {
+      "dni": "47110233",
+      "nombre": "Rodrigo Mena Alvarado"
+    },
+    "tipo": "CONFINADO",
+    "ubicacion": "Cisterna de agua industrial",
+    "peligro": "Atmosfera con poco oxigeno",
+    "controles": [
+      "Ventilacion forzada",
+      "Detector de gases calibrado",
+      "Vigia exterior"
+    ],
+    "horas_estimadas": 4.0,
+    "riesgo_inicial": {
+      "probabilidad": 5,
+      "severidad": 5
+    },
+    "riesgo_residual": {
+      "probabilidad": 3,
+      "severidad": 4
+    },
+    "fecha_registro": "2026-12-06T23:35:33",
+    "estado": "PENDIENTE",
+    "reevaluaciones": 1,
+    "inspecciones": 0,
+    "horas_supervision": 0.0,
+    "supervisor": null,
+    "fecha_validacion": null,
+    "observaciones": [],
+    "correcciones": [],
+    "checklist": null,
+    "historial": [
+      {
+        "fecha": "2026-12-06T23:35:33",
+        "evento": "Registrado (inicial INTOLERABLE, residual INTOLERABLE) -> REQUIERE_CONTROLES"
+      },
+      {
+        "fecha": "2026-12-06T23:36:10",
+        "evento": "Riesgo residual reducido a IMPORTANTE (12 pts) -> PENDIENTE"
+      }
+    ]
+  }
+]

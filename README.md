@@ -9,7 +9,7 @@ python main.py            # usa datos/permisos.json (se crea al registrar el pri
 python main.py --demo     # carga 6 permisos de ejemplo en datos/permisos_demo.json
 python -m unittest discover -s tests -t . -v      # 72 pruebas unitarias
 ```
-
+ 
 ## Funcionalidades (menú)
 | Opción | Funcionalidad | Tipo |
 |---|---|---|

@@ -2,7 +2,7 @@
 import re
 from datetime import datetime
 
-from .checklist import ItemChecklist, ResultadoChecklist
+from .checklist import ResultadoChecklist
 from .configuracion import Configuracion
 from .estados import Pendiente, RequiereControles, estado_desde_nombre
 from .excepciones import DatoInvalidoError
@@ -14,7 +14,9 @@ FORMATO_FECHA = "%Y-%m-%dT%H:%M:%S"
 
 
 def _texto(valor, nombre: str, minimo: int = 3) -> str:
-    valor = (valor or "").strip()
+    if not isinstance(valor, str):
+        raise DatoInvalidoError(f"{nombre} debe tener al menos {minimo} caracteres.")
+    valor = valor.strip()
     if len(valor) < minimo:
         raise DatoInvalidoError(f"{nombre} debe tener al menos {minimo} caracteres.")
     return valor
@@ -31,7 +33,7 @@ class PermisoPETAR:
                  peligro: str, controles, horas_estimadas: float,
                  riesgo_inicial: EvaluacionRiesgo, riesgo_residual: EvaluacionRiesgo,
                  fecha_registro: datetime):
-        if not re.fullmatch(r"P-\d{3,}", (codigo or "").strip().upper()):
+        if not isinstance(codigo, str) or not re.fullmatch(r"P-\d{3,}", codigo.strip().upper()):
             raise DatoInvalidoError("El código del permiso debe tener el formato P-004.")
         controles = [c.strip() for c in (controles or []) if isinstance(c, str) and c.strip()]
         if not controles:
@@ -61,6 +63,7 @@ class PermisoPETAR:
         self.inspecciones = 0
         self.horas_supervision = 0.0
         self.supervisor = None
+        self.visitas_supervision = []
         self.fecha_validacion = None
         self.observaciones = []
         self.correcciones = []
@@ -80,6 +83,18 @@ class PermisoPETAR:
     @property
     def esta_validado(self) -> bool:
         return self.estado.nombre == "VALIDADO"
+
+    def horas_de_supervisor(self, codigo_supervisor: str) -> float:
+        codigo = codigo_supervisor.strip().upper()
+        if self.visitas_supervision:
+            return round(
+                sum(v["horas"] for v in self.visitas_supervision
+                    if v["supervisor"]["codigo"] == codigo),
+                2,
+            )
+        if self.supervisor and self.supervisor.codigo == codigo:
+            return round(float(self.horas_supervision), 2)
+        return 0.0
 
     # ---- operaciones de negocio (delegadas al estado) -------------------------
     def reevaluar(self, controles_adicionales, evaluacion: EvaluacionRiesgo, ahora: datetime):
@@ -101,6 +116,13 @@ class PermisoPETAR:
     def _evento(self, ahora: datetime, texto: str):
         self.historial.append({"fecha": ahora.strftime(FORMATO_FECHA), "evento": texto})
 
+    def _registrar_visita(self, supervisor: Supervisor, horas: float, ahora: datetime):
+        self.visitas_supervision.append({
+            "supervisor": {"codigo": supervisor.codigo, "nombre": supervisor.nombre},
+            "horas": round(float(horas), 2),
+            "fecha": ahora.strftime(FORMATO_FECHA),
+        })
+
     # ---- persistencia -----------------------------------------------------------
     def a_dict(self) -> dict:
         return {
@@ -117,6 +139,7 @@ class PermisoPETAR:
             "horas_supervision": self.horas_supervision,
             "supervisor": ({"codigo": self.supervisor.codigo, "nombre": self.supervisor.nombre}
                            if self.supervisor else None),
+            "visitas_supervision": self.visitas_supervision,
             "fecha_validacion": (self.fecha_validacion.strftime(FORMATO_FECHA)
                                  if self.fecha_validacion else None),
             "observaciones": self.observaciones, "correcciones": self.correcciones,
@@ -143,6 +166,30 @@ class PermisoPETAR:
             permiso.supervisor = Supervisor(d["supervisor"]["codigo"], d["supervisor"]["nombre"])
         if d["fecha_validacion"]:
             permiso.fecha_validacion = datetime.strptime(d["fecha_validacion"], FORMATO_FECHA)
+        visitas = d.get("visitas_supervision")
+        if visitas is not None:
+            permiso.visitas_supervision = []
+            for v in visitas:
+                sup = Supervisor(v["supervisor"]["codigo"], v["supervisor"]["nombre"])
+                horas_visita = v["horas"]
+                if isinstance(horas_visita, bool) or not isinstance(horas_visita, (int, float)) \
+                        or horas_visita <= 0:
+                    raise DatoInvalidoError("Las horas de visita de supervisión no son válidas.")
+                permiso.visitas_supervision.append({
+                    "supervisor": {"codigo": sup.codigo, "nombre": sup.nombre},
+                    "horas": round(float(horas_visita), 2),
+                    "fecha": v.get("fecha"),
+                })
+        elif permiso.supervisor and permiso.horas_supervision > 0:
+            permiso.visitas_supervision = [{
+                "supervisor": {
+                    "codigo": permiso.supervisor.codigo,
+                    "nombre": permiso.supervisor.nombre,
+                },
+                "horas": round(float(permiso.horas_supervision), 2),
+                "fecha": (permiso.fecha_validacion.strftime(FORMATO_FECHA)
+                          if permiso.fecha_validacion else None),
+            }]
         permiso.observaciones = d["observaciones"]
         permiso.correcciones = d["correcciones"]
         if d["checklist"]:

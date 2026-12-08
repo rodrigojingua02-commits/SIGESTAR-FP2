@@ -1,13 +1,16 @@
 """Pruebas del ciclo de vida del permiso, servicios, repositorio y bono."""
+import json
 import os
 import tempfile
 import unittest
 from datetime import datetime
+from unittest.mock import patch
 
 from sigestar.configuracion import Configuracion
 from sigestar.estrategias_bono import BonoConTopeMensual, BonoPorTarifaHora
 from sigestar.excepciones import (DatoInvalidoError, PermisoDuplicadoError,
-                                  PermisoNoEncontradoError, TransicionInvalidaError)
+                                  PermisoNoEncontradoError, SigestarError,
+                                  TransicionInvalidaError)
 from sigestar.repositorio import RepositorioPermisos
 from sigestar.servicios import ServicioBono, ServicioPermisos
 
@@ -68,6 +71,16 @@ class PruebasRegistro(Base):
         with self.assertRaises(DatoInvalidoError):
             self.srv.registrar("123", "Luis Quispe", 1, "Torre 3", "Caida", ["Arnes"], 3, 3, 3, 2, 2)
         self.assertEqual(len(self.repo), 0)
+
+    def test_campos_texto_no_str_lanzan_dato_invalido(self):
+        with self.assertRaises(DatoInvalidoError):
+            self.registrar(codigo=123)
+        with self.assertRaises(DatoInvalidoError):
+            self.srv.registrar("45892310", "Luis Quispe", 1, 12345, "Caida", ["Arnes"],
+                               3, 3, 3, 2, 2)
+        with self.assertRaises(DatoInvalidoError):
+            self.srv.registrar("45892310", "Luis Quispe", 1, "Torre 3", 99999, ["Arnes"],
+                               3, 3, 3, 2, 2)
 
 
 class PruebasRiesgoResidual(Base):
@@ -211,6 +224,12 @@ class PruebasBusquedaYListado(Base):
         self.assertEqual([p.codigo for p in self.srv.listar("REQUIERE_CONTROLES")], ["P-002"])
         self.assertEqual(self.srv.resumen_estados(), {"PENDIENTE": 1, "REQUIERE_CONTROLES": 1})
 
+    def test_listar_ordena_numericamente_codigos_de_cuatro_digitos(self):
+        for codigo in ("P-1000", "P-002", "P-010", "P-999", "P-001"):
+            self.registrar(codigo=codigo)
+        self.assertEqual([p.codigo for p in self.srv.listar()],
+                         ["P-001", "P-002", "P-010", "P-999", "P-1000"])
+
 
 class PruebasBono(Base):
     def validar(self, tipo, horas_sup, dia, sup="SST-014"):
@@ -269,6 +288,40 @@ class PruebasBono(Base):
         con = ServicioBono(self.repo, BonoConTopeMensual()).calcular("SST-014", "2026-11")
         self.assertEqual((sin.total, con.total), (600.0, 300.0))
 
+    def test_bono_multiples_supervisores_paga_solo_sus_horas(self):
+        self.registrar(tipo=1)   # altura: S/ 45/h
+        resp = self.todo_ok("P-001")
+        resp["ALT-01"] = False
+        self.srv.inspeccionar("P-001", resp, "SST-014", "Carlos Rojas", 1.5)
+        self.srv.subsanar("P-001", ["Arnés reemplazado"])
+        p = self.srv.inspeccionar("P-001", self.todo_ok("P-001"), "SST-020", "María Díaz", 2.5)
+        self.assertEqual((p.supervisor.codigo, p.horas_supervision, p.inspecciones),
+                         ("SST-020", 4.0, 2))
+        bono = ServicioBono(self.repo)
+        r1 = bono.calcular("SST-014", "2026-11")
+        r2 = bono.calcular("SST-020", "2026-11")
+        self.assertEqual((r1.total_horas, r1.total), (1.5, 67.5))
+        self.assertEqual((r2.total_horas, r2.total), (2.5, 112.5))
+
+    def test_bono_multiples_supervisores_con_reinspeccion_del_primero(self):
+        self.registrar(tipo=2)   # caliente: S/ 50/h
+        resp = self.todo_ok("P-001")
+        resp["CAL-01"] = False
+        self.srv.inspeccionar("P-001", resp, "SST-014", "Carlos Rojas", 1.0)
+        self.srv.subsanar("P-001", ["Extintor cargado"])
+        self.srv.inspeccionar("P-001", resp, "SST-020", "María Díaz", 2.0)
+        self.srv.subsanar("P-001", ["Manta colocada"])
+        self.srv.inspeccionar("P-001", self.todo_ok("P-001"), "SST-014", "Carlos Rojas", 1.5)
+        bono = ServicioBono(self.repo)
+        self.assertEqual((bono.calcular("SST-014", "2026-11").total_horas,
+                          bono.calcular("SST-014", "2026-11").total), (2.5, 125.0))
+        self.assertEqual((bono.calcular("SST-020", "2026-11").total_horas,
+                          bono.calcular("SST-020", "2026-11").total), (2.0, 100.0))
+
+    def test_periodo_no_str_lanza_dato_invalido(self):
+        with self.assertRaises(DatoInvalidoError):
+            ServicioBono(self.repo).calcular("SST-014", 202611)
+
 
 class PruebasRepositorio(Base):
     def test_guardar_y_cargar_conserva_todo(self):
@@ -294,6 +347,86 @@ class PruebasRepositorio(Base):
                 f.write("{ no es json")
             with self.assertRaises(DatoInvalidoError):
                 RepositorioPermisos(ruta)
+
+    def test_cargar_json_antiguo_sin_visitas_supervision(self):
+        with tempfile.TemporaryDirectory() as carpeta:
+            ruta = os.path.join(carpeta, "legado.json")
+            repo = RepositorioPermisos(ruta)
+            srv = ServicioPermisos(repo, reloj=lambda: self.hoy)
+            srv.registrar("45892310", "Luis Quispe", 1, "Torre 1", "Caida", ["Arnes"], 4,
+                          4, 4, 3, 3)
+            srv.inspeccionar("P-001", {i.codigo: True for i in srv.checklist_de("P-001").items},
+                             "SST-014", "Carlos Rojas", 3)
+            srv.registrar("45892310", "Luis Quispe", 1, "Torre 2", "Caida", ["Arnes"], 4,
+                          4, 4, 3, 3)
+            resp = {i.codigo: True for i in srv.checklist_de("P-002").items}
+            resp["ALT-01"] = False
+            srv.inspeccionar("P-002", resp, "SST-014", "Carlos Rojas", 1)
+            # Simular formato antiguo eliminando el campo nuevo del JSON en disco
+            with open(ruta, encoding="utf-8") as f:
+                crudo = json.load(f)
+            for item in crudo:
+                item.pop("visitas_supervision", None)
+            with open(ruta, "w", encoding="utf-8") as f:
+                json.dump(crudo, f, ensure_ascii=False, indent=2)
+
+            cargado = RepositorioPermisos(ruta)
+            srv2 = ServicioPermisos(cargado, reloj=lambda: self.hoy)
+            self.assertEqual(ServicioBono(cargado).calcular("SST-014", "2026-11").total, 135.0)
+            # Al subsanar y validar P-002 con otro supervisor, se conservan las horas previas de SST-014
+            srv2.subsanar("P-002", ["Se cambio el arnes"])
+            srv2.inspeccionar("P-002", {i.codigo: True for i in srv2.checklist_de("P-002").items},
+                              "SST-020", "María Díaz", 2)
+            bono = ServicioBono(cargado)
+            self.assertEqual((bono.calcular("SST-014", "2026-11").total_horas,
+                              bono.calcular("SST-014", "2026-11").total), (4.0, 180.0))
+            self.assertEqual((bono.calcular("SST-020", "2026-11").total_horas,
+                              bono.calcular("SST-020", "2026-11").total), (2.0, 90.0))
+
+    def test_guardar_y_cargar_conserva_visitas_multiples_supervisores(self):
+        with tempfile.TemporaryDirectory() as carpeta:
+            ruta = os.path.join(carpeta, "permisos.json")
+            repo = RepositorioPermisos(ruta)
+            srv = ServicioPermisos(repo, reloj=lambda: self.hoy)
+            srv.registrar("45892310", "Luis Quispe", 3, "Tanque", "Gases", ["Ventilación"], 5,
+                          4, 4, 3, 3)
+            resp = {i.codigo: True for i in srv.checklist_de("P-001").items}
+            resp["CON-01"] = False
+            srv.inspeccionar("P-001", resp, "SST-014", "Carlos Rojas", 1)
+            srv.subsanar("P-001", ["Detector calibrado"])
+            srv.inspeccionar("P-001", {i.codigo: True for i in srv.checklist_de("P-001").items},
+                             "SST-020", "María Díaz", 2)
+
+            otro = RepositorioPermisos(ruta)
+            bono = ServicioBono(otro)
+            self.assertEqual((bono.calcular("SST-014", "2026-11").total_horas,
+                              bono.calcular("SST-014", "2026-11").total), (1.0, 60.0))
+            self.assertEqual((bono.calcular("SST-020", "2026-11").total_horas,
+                              bono.calcular("SST-020", "2026-11").total), (2.0, 120.0))
+
+    def test_guardar_atomico_conserva_archivo_ante_oserror_y_no_deja_temporales(self):
+        with tempfile.TemporaryDirectory() as carpeta:
+            ruta = os.path.join(carpeta, "permisos.json")
+            repo = RepositorioPermisos(ruta)
+            srv = ServicioPermisos(repo, reloj=lambda: self.hoy)
+            srv.registrar("45892310", "Luis Quispe", 1, "Torre 1", "Caida", ["Arnes"], 3,
+                          4, 4, 3, 3)
+            self.assertEqual(os.listdir(carpeta), ["permisos.json"])
+            with open(ruta, encoding="utf-8") as f:
+                contenido_previo = f.read()
+
+            with patch("sigestar.repositorio.os.replace", side_effect=OSError("disco lleno")):
+                with self.assertRaises(SigestarError):
+                    repo.guardar()
+
+            self.assertEqual(os.listdir(carpeta), ["permisos.json"])
+            with open(ruta, encoding="utf-8") as f:
+                self.assertEqual(f.read(), contenido_previo)
+
+    def test_cargar_oserror_lanza_sigestar_error(self):
+        with tempfile.TemporaryDirectory() as carpeta:
+            with self.assertRaises(SigestarError):
+                RepositorioPermisos(carpeta)
 
 
 if __name__ == "__main__":

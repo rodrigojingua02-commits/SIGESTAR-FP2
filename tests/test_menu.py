@@ -98,6 +98,35 @@ class PruebasMenu(unittest.TestCase):
         texto, _ = correr(["5"])     # se acaba la entrada: EOFError controlado
         self.assertIn("Hasta luego", texto)
 
+    def test_keyboard_interrupt_en_menu_sale_limpiamente(self):
+        repo = RepositorioPermisos()
+        salida = []
+
+        def entrada(_prompt=""):
+            raise KeyboardInterrupt
+
+        menu = MenuConsola(ServicioPermisos(repo), ServicioBono(repo, BonoPorTarifaHora()),
+                           entrada, salida.append)
+        menu.ejecutar()
+        self.assertIn("interrumpida", "\n".join(salida).lower())
+
+    def test_keyboard_interrupt_durante_operacion_sale_limpiamente(self):
+        repo = RepositorioPermisos()
+        respuestas = iter(["1"])
+        salida = []
+
+        def entrada(_prompt=""):
+            try:
+                return next(respuestas)
+            except StopIteration:
+                raise KeyboardInterrupt
+
+        menu = MenuConsola(ServicioPermisos(repo), ServicioBono(repo, BonoPorTarifaHora()),
+                           entrada, salida.append)
+        menu.ejecutar()
+        self.assertEqual(len(repo), 0)
+        self.assertIn("interrumpida", "\n".join(salida).lower())
+
 
 if __name__ == "__main__":
     unittest.main()

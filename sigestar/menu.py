@@ -4,7 +4,7 @@ from datetime import datetime
 from .configuracion import Configuracion
 from .excepciones import DatoInvalidoError, SigestarError
 from .personas import validar_codigo_supervisor, validar_dni, validar_nombre
-from .riesgo import EvaluacionRiesgo, validar_escala
+from .riesgo import validar_escala
 from .servicios import ServicioBono, ServicioPermisos
 from .tipos_trabajo import TipoTrabajoFactory
 
@@ -98,6 +98,9 @@ class MenuConsola:
                 opcion = self._entrada("Seleccione una opcion: ").strip()
             except EOFError:
                 opcion = "0"
+            except KeyboardInterrupt:
+                self._salida("\nEjecución interrumpida. Los datos quedaron guardados.")
+                return
             if opcion == "0":
                 self._salida("Hasta luego. Los datos quedaron guardados.")
                 return
@@ -111,6 +114,9 @@ class MenuConsola:
                 self._salida(f"ERROR: {error}")
             except EOFError:
                 self._salida("Entrada finalizada.")
+                return
+            except KeyboardInterrupt:
+                self._salida("\nOperación interrumpida. Los datos guardados se conservan.")
                 return
             self._salida("")
 

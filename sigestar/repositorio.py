@@ -1,9 +1,16 @@
 """Repositorio de permisos (patrón Repository): oculta cómo se guardan los datos."""
 import json
 import os
+import tempfile
 
-from .excepciones import DatoInvalidoError, PermisoDuplicadoError, PermisoNoEncontradoError
+from .excepciones import (DatoInvalidoError, PermisoDuplicadoError, PermisoNoEncontradoError,
+                          SigestarError)
 from .permiso import PermisoPETAR
+
+
+def _clave_codigo(codigo: str) -> tuple:
+    prefijo, _, numero = codigo.partition("-")
+    return (prefijo, int(numero)) if numero.isdigit() else (codigo, 0)
 
 
 class RepositorioPermisos:
@@ -21,6 +28,8 @@ class RepositorioPermisos:
         self._permisos[permiso.codigo] = permiso
 
     def obtener(self, codigo: str) -> PermisoPETAR:
+        if codigo is not None and not isinstance(codigo, str):
+            raise DatoInvalidoError("El código del permiso debe ser un texto.")
         clave = (codigo or "").strip().upper()
         try:
             return self._permisos[clave]
@@ -29,7 +38,7 @@ class RepositorioPermisos:
                 f"No se encontró un permiso con el código {clave or '(vacío)'}.") from None
 
     def listar(self, estado: str = None) -> list:
-        permisos = sorted(self._permisos.values(), key=lambda p: p.codigo)
+        permisos = sorted(self._permisos.values(), key=lambda p: _clave_codigo(p.codigo))
         if estado:
             permisos = [p for p in permisos if p.estado.nombre == estado]
         return permisos
@@ -45,17 +54,39 @@ class RepositorioPermisos:
     def guardar(self) -> None:
         if not self.ruta:
             return
-        carpeta = os.path.dirname(self.ruta)
-        if carpeta:
+        ruta_temporal = None
+        try:
+            carpeta = os.path.dirname(os.path.abspath(self.ruta))
             os.makedirs(carpeta, exist_ok=True)
-        with open(self.ruta, "w", encoding="utf-8") as f:
-            json.dump([p.a_dict() for p in self.listar()], f, ensure_ascii=False, indent=2)
+            datos = [p.a_dict() for p in self.listar()]
+            with tempfile.NamedTemporaryFile(
+                "w", encoding="utf-8", dir=carpeta,
+                prefix=".permisos_", suffix=".tmp", delete=False,
+            ) as f:
+                ruta_temporal = f.name
+                json.dump(datos, f, ensure_ascii=False, indent=2)
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(ruta_temporal, self.ruta)
+            ruta_temporal = None
+        except OSError as error:
+            raise SigestarError(
+                f"No se pudo guardar el archivo de datos {self.ruta}: {error}") from error
+        finally:
+            if ruta_temporal and os.path.exists(ruta_temporal):
+                try:
+                    os.remove(ruta_temporal)
+                except OSError:
+                    pass
 
     def cargar(self) -> None:
         try:
             with open(self.ruta, encoding="utf-8") as f:
                 datos = json.load(f)
             self._permisos = {d["codigo"]: PermisoPETAR.desde_dict(d) for d in datos}
+        except OSError as error:
+            raise SigestarError(
+                f"No se pudo leer el archivo de datos {self.ruta}: {error}") from error
         except (json.JSONDecodeError, KeyError, TypeError, ValueError) as error:
             raise DatoInvalidoError(
                 f"El archivo de datos {self.ruta} está dañado: {error}") from error

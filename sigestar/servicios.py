@@ -97,13 +97,24 @@ class ResultadoBono:
     total: float = 0.0
 
 
+class _VistaPermisoSupervisor:
+    """Vista liviana de un permiso con las horas inspeccionadas por un supervisor."""
+
+    def __init__(self, permiso: PermisoPETAR, horas_supervision: float):
+        self._permiso = permiso
+        self.horas_supervision = horas_supervision
+
+    def __getattr__(self, nombre):
+        return getattr(self._permiso, nombre)
+
+
 class ServicioBono:
     """Liquida el bono mensual de un supervisor.
 
-    Reglas: solo cuentan permisos VALIDADOS por ese supervisor cuya fecha de
-    validación cae en el período (YYYY-MM). Un permiso se paga una sola vez, en
-    el mes de su validación final, con todas las horas de supervisión
-    registradas en sus inspecciones (incluidas las que lo observaron).
+    Reglas: solo cuentan permisos VALIDADOS cuya fecha de validación cae en el
+    período (YYYY-MM). Un permiso se paga una sola vez, en el mes de su
+    validación final, pagando a cada supervisor únicamente las horas que
+    realmente inspeccionó en sus visitas (incluidas las que lo observaron).
     """
 
     def __init__(self, repositorio: RepositorioPermisos, estrategia: EstrategiaBono = None):
@@ -112,17 +123,22 @@ class ServicioBono:
 
     def calcular(self, codigo_supervisor: str, periodo: str) -> ResultadoBono:
         codigo = validar_codigo_supervisor(codigo_supervisor)
-        if not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", (periodo or "").strip()):
+        if not isinstance(periodo, str) or not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", periodo.strip()):
             raise DatoInvalidoError("El período debe tener el formato AAAA-MM (ej. 2026-11).")
         periodo = periodo.strip()
         resultado = ResultadoBono(codigo, periodo)
         importes = []
         for p in self.repo.listar("VALIDADO"):
-            if p.supervisor.codigo != codigo or p.fecha_validacion.strftime("%Y-%m") != periodo:
+            if not p.fecha_validacion or p.fecha_validacion.strftime("%Y-%m") != periodo:
                 continue
-            importe = self.estrategia.importe_permiso(p)
+            horas = p.horas_de_supervisor(codigo)
+            if horas <= 0:
+                continue
+            permiso_calculo = (p if horas == p.horas_supervision
+                               else _VistaPermisoSupervisor(p, horas))
+            importe = self.estrategia.importe_permiso(permiso_calculo)
             importes.append(importe)
-            resultado.lineas.append(LineaBono(p.codigo, p.tipo.nombre, p.horas_supervision,
+            resultado.lineas.append(LineaBono(p.codigo, p.tipo.nombre, horas,
                                               p.tipo.tarifa_hora, importe))
         resultado.total_horas = round(sum(l.horas for l in resultado.lineas), 2)
         resultado.total = self.estrategia.total(importes)

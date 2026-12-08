@@ -5,22 +5,29 @@ from .excepciones import DatoInvalidoError
 
 
 def validar_dni(valor) -> str:
-    valor = (valor or "").strip()
+    if not isinstance(valor, str):
+        raise DatoInvalidoError("El DNI debe tener exactamente 8 dígitos.")
+    valor = valor.strip()
     if not re.fullmatch(r"\d{8}", valor):
         raise DatoInvalidoError("El DNI debe tener exactamente 8 dígitos.")
     return valor
 
 
 def validar_codigo_supervisor(valor) -> str:
-    valor = (valor or "").strip().upper()
+    if not isinstance(valor, str):
+        raise DatoInvalidoError("El código del supervisor debe tener el formato SST-014.")
+    valor = valor.strip().upper()
     if not re.fullmatch(r"SST-\d{3}", valor):
         raise DatoInvalidoError("El código del supervisor debe tener el formato SST-014.")
     return valor
 
 
 def validar_nombre(valor) -> str:
-    valor = (valor or "").strip()
-    if len(valor) < 3 or not re.fullmatch(r"[A-Za-zÁÉÍÓÚÜÑáéíóúüñ' .-]+", valor):
+    if not isinstance(valor, str):
+        raise DatoInvalidoError("El nombre debe tener al menos 3 letras (sin números).")
+    valor = valor.strip()
+    letras = sum(1 for c in valor if c.isalpha())
+    if letras < 3 or not re.fullmatch(r"[A-Za-zÁÉÍÓÚÜÑáéíóúüñ' .-]+", valor):
         raise DatoInvalidoError("El nombre debe tener al menos 3 letras (sin números).")
     return valor
 

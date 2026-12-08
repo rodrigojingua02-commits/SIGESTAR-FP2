@@ -55,12 +55,15 @@ class Pendiente(EstadoPermiso):
             raise DatoInvalidoError(
                 f"Las horas de supervisión deben ser mayores que 0 y de hasta "
                 f"{cfg.horas_maximas_permiso:g}.")
+        if motivo is not None and not isinstance(motivo, str):
+            raise DatoInvalidoError("Para observar un permiso debe registrar el motivo.")
         motivo = (motivo or "").strip()
         if forzar_observacion and len(motivo) < 5:
             raise DatoInvalidoError("Para observar un permiso debe registrar el motivo.")
         permiso.horas_supervision = round(permiso.horas_supervision + horas, 2)
         permiso.inspecciones += 1
         permiso.supervisor = supervisor
+        permiso._registrar_visita(supervisor, horas, ahora)
         permiso.checklist_resultado = resultado
         if not resultado.cumple:
             permiso.observaciones = [f"{i.codigo}: {i.descripcion}" for i in resultado.fallidos]

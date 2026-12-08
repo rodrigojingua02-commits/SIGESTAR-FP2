@@ -4,7 +4,8 @@ import unittest
 from sigestar.checklist import Checklist, ItemChecklist
 from sigestar.configuracion import Configuracion
 from sigestar.excepciones import DatoInvalidoError
-from sigestar.personas import Operario, Supervisor
+from sigestar.personas import (Operario, Supervisor, validar_codigo_supervisor, validar_dni,
+                               validar_nombre)
 from sigestar.riesgo import EvaluacionRiesgo, NivelRiesgo
 from sigestar.tipos_trabajo import (EspacioConfinado, TipoTrabajoFactory, TrabajoAltura,
                                     TrabajoCaliente)
@@ -128,6 +129,21 @@ class PruebasPersonas(unittest.TestCase):
         personas = [Operario("45892310", "Luis Quispe"), Supervisor("SST-014", "Carlos Rojas")]
         self.assertEqual([p.descripcion() for p in personas],
                          ["Luis Quispe (DNI: 45892310)", "Carlos Rojas (SST-014)"])
+
+    def test_nombre_sin_tres_letras_alfabeticas_falla(self):
+        for nombre in ("---", "...", "'''", "   ---   ", "A.B", "A-B-"):
+            with self.subTest(nombre=nombre), self.assertRaises(DatoInvalidoError):
+                validar_nombre(nombre)
+
+    def test_validadores_rechazan_tipos_no_str(self):
+        for valor in (12345678, ["45892310"], {"v": "x"}, True):
+            with self.subTest(valor=valor):
+                with self.assertRaises(DatoInvalidoError):
+                    validar_dni(valor)
+                with self.assertRaises(DatoInvalidoError):
+                    validar_codigo_supervisor(valor)
+                with self.assertRaises(DatoInvalidoError):
+                    validar_nombre(valor)
 
 
 class PruebasConfiguracion(unittest.TestCase):
